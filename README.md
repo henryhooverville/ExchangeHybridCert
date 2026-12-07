@@ -10,6 +10,20 @@ former script is now a mode, a new read-only `verify` mode was added, and the sh
 helpers are defined once at the top of the file. The original scripts are preserved
 in [`Archive/Legacy`](Archive/Legacy) for reference.
 
+## Install as a module (PowerShell Gallery)
+
+```powershell
+Install-Module ExchangeHybridCert
+```
+
+The `ExchangeHybridCert` module exports six functions – `Initialize-WacsSettings`,
+`Initialize-WacsRenewal`, `Export-WacsRenewalArtifacts`, `Import-ExchangeHybridCert`,
+`Invoke-WacsHaRenewal`, `Test-WacsPrerequisites` – one per mode, for direct use in your
+own automation. From a repository clone, the `Import-ExchangeHybrid.ps1` wrapper below
+remains the entry point for the scheduled task and the win-acme hook; it maps each
+positional mode keyword to the matching module function, so existing scheduled tasks
+and hook registrations keep working unchanged.
+
 ## Modes
 
 ```powershell
@@ -25,6 +39,10 @@ in [`Archive/Legacy`](Archive/Legacy) for reference.
 | `ha-renew` | HA recovery: force an immediate renewal on a rebuilt node          | Admin on the rebuilt node                  |
 | `verify`   | Read-only prerequisite verification                               | Service account, anytime                   |
 | `help`     | Show usage help                                                    | —                                          |
+
+Module equivalents: `settings` → `Initialize-WacsSettings`, `init` → `Initialize-WacsRenewal`,
+`export` → `Export-WacsRenewalArtifacts`, `import` → `Import-ExchangeHybridCert`,
+`ha-renew` → `Invoke-WacsHaRenewal`, `verify` → `Test-WacsPrerequisites`.
 
 Exit codes: `0` = success, `1` = failure.
 
@@ -175,10 +193,11 @@ maintained; use `Import-ExchangeHybrid.ps1` instead.
 
 ## Consolidation notes
 
-- One script, not a module: six `Invoke-*Stage` functions plus consolidated shared
-  helpers (settings engine, logging, secrets normalization, PFX discovery/import,
-  Exchange session/error classification, PEM/CER export, DNS-plugin argument builder)
-  defined once at the top.
+- One module plus a thin wrapper: six public functions in `Public/` (see the module
+  equivalents above) plus the shared helpers in `Private/` (settings engine, logging,
+  secrets normalization, PFX helpers, Exchange session/classification helpers,
+  DNS-plugin argument builder) defined once. The root `Import-ExchangeHybrid.ps1` is a
+  back-compat wrapper that maps the positional mode keyword to the matching function.
 - Supersedes the legacy positional hook invocation; the mode keyword (`export`) is now
   always the first argument.
 - Legacy secrets shapes and underscore-prefixed PFX names (`_.example.com.pfx`) remain
