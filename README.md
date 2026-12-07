@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/35991345/README.md)
 # Import-ExchangeHybrid.ps1 — Exchange Hybrid Certificate Lifecycle Manager
 
 Let's Encrypt certificate lifecycle manager for Exchange hybrid deployments — a single
