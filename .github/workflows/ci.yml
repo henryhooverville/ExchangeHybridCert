@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+
+jobs:
+  analyze:
+    name: PSScriptAnalyzer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -RequiredVersion 1.25.0 -Force -Scope CurrentUser
+
+      - name: Run PSScriptAnalyzer over module files
+        shell: pwsh
+        run: |
+          $files = @(Get-Item ExchangeHybridCert.psd1, ExchangeHybridCert.psm1, Import-ExchangeHybrid.ps1, PSScriptAnalyzerSettings.psd1)
+          $files += @(Get-ChildItem Public, Private, Tests -Recurse -Filter *.ps1 -ErrorAction SilentlyContinue)
+          $results = $files | Invoke-ScriptAnalyzer -Settings ./PSScriptAnalyzerSettings.psd1
+          $results | Format-Table -AutoSize | Out-String | Write-Host
+          if ($results) { Write-Error "PSScriptAnalyzer reported $($results.Count) finding(s)."; exit 1 }
+          Write-Host 'PSScriptAnalyzer: clean'
+
+  test:
+    name: Pester
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pester
+        shell: pwsh
+        run: Install-Module Pester -MinimumVersion 5.0.0 -Force -Scope CurrentUser -SkipPublisherCheck
+
+      - name: Run Pester tests
+        shell: pwsh
+        run: |
+          $result = Invoke-Pester -Path ./Tests -Output Detailed -PassThru
+          if ($result.FailedCount -gt 0) { exit 1 }
